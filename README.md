@@ -185,4 +185,9 @@ openclash-fnos/
 - [Monaco Editor](https://github.com/microsoft/monaco-editor)（MIT）— 内嵌代码 / YAML / JavaScript 编辑器
 - [Clash-for-fnos](https://github.com/chenpingonline/Clash-for-fnos) — 内核信息卡片与弹出层结构参考（未复用代码或资源）
 
-> 第三方下载镜像（gh-proxy.org、update.hwdns.net、jsDelivr 等）仅作为可选加速线路，可用性由对应服务提供方决定。
+### 第三方数据与检测服务
+
+- **出口 IP 检测**：概览页“查询出口 IP / 国家地区 / 位置 / 时区”会随机轮询 [api.ip.sb](https://api.ip.sb/geoip)、[ipapi.co](https://ipapi.co/)、[api.ipapi.is](https://api.ipapi.is/)、[ipwho.is](https://ipwho.is/)、[ip.api.skk.moe](https://ip.api.skk.moe/cf-geoip)（[skk.moe](https://ip.skk.moe/)）、[geojs.io](https://get.geojs.io/) 等第三方接口，仅用于展示当前出口信息。
+- **访问检查 / 解锁检测**：通过当前代理访问目标站点或第三方检测接口获取连通性与区域可用性结果，仅用于界面展示。
+
+> 第三方下载镜像（gh-proxy.org、update.hwdns.net、jsDelivr 等）与上述检测接口仅作为可选加速 / 查询服务，可用性及数据处理方式由对应服务提供方决定。
