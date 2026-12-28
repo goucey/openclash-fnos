@@ -1,0 +1,54 @@
+#!/bin/bash
+# 安装后初始化 OpenClash 配置目录与默认数据（幂等，可重复执行）
+# 生命周期以 root 运行；init 以应用包用户执行，保证生成的文件归属包用户（Web 服务运行身份）。
+
+APP_DIR="${TRIM_APPDEST:-/var/apps/openclash/target}"
+CONF_DIR="${TRIM_PKGETC:-$APP_DIR/etc}"
+DATA_DIR="${TRIM_PKGVAR:-$APP_DIR/var}"
+LOG_DIR="$DATA_DIR/logs"
+SERVER_BIN="$APP_DIR/server/openclash-server"
+APP_USER="${TRIM_USERNAME:-openclash}"
+APP_GROUP="${TRIM_GROUPNAME:-$APP_USER}"
+
+mkdir -p "$CONF_DIR" "$DATA_DIR" "$LOG_DIR" 2>/dev/null
+if [ "$(id -u)" -eq 0 ] && id "$APP_USER" >/dev/null 2>&1; then
+  chown -R "$APP_USER:$APP_GROUP" "$CONF_DIR" "$DATA_DIR" 2>/dev/null || true
+  old_ifs="$IFS"; IFS=':'
+  for d in ${TRIM_DATA_SHARE_PATHS:-}; do
+    [ -n "$d" ] && [ -d "$d" ] && chown -R "$APP_USER:$APP_GROUP" "$d" 2>/dev/null || true
+  done
+  IFS="$old_ifs"
+fi
+
+if [ ! -x "$SERVER_BIN" ]; then
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+    echo "安装失败：未找到 OpenClash 服务程序。" > "$TRIM_TEMP_LOGFILE"
+  fi
+  exit 1
+fi
+
+run_init() {
+  if [ "$(id -u)" -eq 0 ] && id "$APP_USER" >/dev/null 2>&1; then
+    local uid gid
+    uid="$(id -u "$APP_USER")"
+    gid="$(id -g "$APP_GROUP" 2>/dev/null || id -g "$APP_USER")"
+    if command -v setpriv >/dev/null 2>&1; then
+      setpriv --reuid="$uid" --regid="$gid" --init-groups -- "$SERVER_BIN" init
+      return $?
+    fi
+    if command -v runuser >/dev/null 2>&1; then
+      runuser -u "$APP_USER" -- "$SERVER_BIN" init
+      return $?
+    fi
+  fi
+  "$SERVER_BIN" init
+}
+
+if ! run_init >> "$LOG_DIR/server.log" 2>&1; then
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+    echo "初始化 OpenClash 数据目录失败，请查看应用日志。" > "$TRIM_TEMP_LOGFILE"
+  fi
+  exit 1
+fi
+
+exit 0

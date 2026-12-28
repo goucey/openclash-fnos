@@ -1,0 +1,41 @@
+#!/bin/bash
+# 卸载前停止 OpenClash 服务 / root helper / mihomo，并清理系统代理环境变量受管块；
+# 不删除用户数据（配置、订阅、日志保留在应用数据目录）
+
+APP_DIR="${TRIM_APPDEST:-/var/apps/openclash/target}"
+DATA_DIR="${TRIM_PKGVAR:-$APP_DIR/var}"
+PID_FILE="$DATA_DIR/openclash.pid"
+HELPER_PID_FILE="$DATA_DIR/opencode-helper.pid"
+HELPER_SOCKET="$DATA_DIR/opencode-helper.sock"
+SOCKET_PATH="$APP_DIR/app.sock"
+HELPER_BIN="$APP_DIR/server/opencode-helper"
+
+stop_pid_file() {
+  local file="$1" pid count
+  [ -f "$file" ] || return 0
+  pid="$(head -n 1 "$file" 2>/dev/null | tr -d '[:space:]')"
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill -TERM "$pid" 2>/dev/null || true
+    count=0
+    while kill -0 "$pid" 2>/dev/null && [ "$count" -lt 20 ]; do
+      sleep 0.5
+      count=$((count + 1))
+    done
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+  rm -f "$file"
+}
+
+stop_pid_file "$PID_FILE"
+pkill -TERM -f "core/mihomo -d $DATA_DIR" 2>/dev/null || true
+sleep 0.3
+pkill -KILL -f "core/mihomo -d $DATA_DIR" 2>/dev/null || true
+stop_pid_file "$HELPER_PID_FILE"
+
+# 清理 /etc/environment、/etc/profile、/etc/bash.bashrc 中由本应用写入的受管块
+if [ -x "$HELPER_BIN" ]; then
+  "$HELPER_BIN" cleanup-env >/dev/null 2>&1 || true
+fi
+
+rm -f "$PID_FILE" "$HELPER_PID_FILE" "$SOCKET_PATH" "$DATA_DIR/openclash.sock" "$HELPER_SOCKET"
+exit 0

@@ -1,0 +1,4 @@
+#!/bin/bash
+# 卸载清理后执行：用户数据保留在应用数据目录，这里仅清理可能的残留文件
+rm -f "${TRIM_APPDEST:-/var/apps/openclash/target}/app.sock" 2>/dev/null || true
+exit 0

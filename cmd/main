@@ -1,0 +1,289 @@
+#!/bin/bash
+# OpenClash fnOS 生命周期脚本：处理 start / stop / status
+# 退出码约定：start/stop 成功 0 失败 1；status 运行中 0，未运行 3。
+#
+# 权限模型（参考 fnOS Root 模式建议）：
+#   - 生命周期脚本以 root 运行，仅负责启动 / 停止受限的 root helper（opencode-helper）与降权后的 Web 服务；
+#   - Web 服务与 mihomo 内核均以专用包用户（默认 openclash）运行，不长期使用 root；
+#   - opencode-helper 以 root 运行，只通过本机 Unix Socket 白名单执行：为 mihomo 内核文件设置 / 清除
+#     CAP_NET_ADMIN / CAP_NET_RAW 文件能力（TUN），以及受管写入 / 清除系统代理环境变量块。
+
+APP_DIR="${TRIM_APPDEST:-/var/apps/openclash/target}"
+CONF_DIR="${TRIM_PKGETC:-$APP_DIR/etc}"
+DATA_DIR="${TRIM_PKGVAR:-$APP_DIR/var}"
+LOG_DIR="$DATA_DIR/logs"
+LOG_FILE="$LOG_DIR/server.log"
+HELPER_LOG="$LOG_DIR/opencode-helper.log"
+PID_FILE="$DATA_DIR/openclash.pid"
+HELPER_PID_FILE="$DATA_DIR/opencode-helper.pid"
+HELPER_SOCKET="$DATA_DIR/opencode-helper.sock"
+SOCKET_PATH="$APP_DIR/app.sock"
+REAL_SOCKET="$DATA_DIR/openclash.sock"
+SERVER_BIN="$APP_DIR/server/openclash-server"
+HELPER_BIN="$APP_DIR/server/opencode-helper"
+APP_USER="${TRIM_USERNAME:-openclash}"
+APP_GROUP="${TRIM_GROUPNAME:-$APP_USER}"
+
+mkdir -p "$CONF_DIR" "$DATA_DIR" "$LOG_DIR" 2>/dev/null
+
+log_msg() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') [main] $1" >> "$LOG_FILE" 2>/dev/null
+}
+
+fail_msg() {
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+    echo "$1" > "$TRIM_TEMP_LOGFILE" 2>/dev/null || true
+  fi
+}
+
+read_pid() {
+  if [ -f "$1" ]; then
+    head -n 1 "$1" 2>/dev/null | tr -d '[:space:]'
+  fi
+}
+
+check_process() {
+  local pid="$1"
+  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+healthcheck() {
+  "$SERVER_BIN" healthcheck --socket "$SOCKET_PATH" >/dev/null 2>&1
+}
+
+can_drop_privs() {
+  [ "$(id -u)" -eq 0 ] && id "$APP_USER" >/dev/null 2>&1
+}
+
+# run_as_app：以应用包用户执行命令（root 生命周期下降权；非 root / 用户不存在时直接执行）
+run_as_app() {
+  if can_drop_privs; then
+    local uid gid
+    uid="$(id -u "$APP_USER")"
+    gid="$(id -g "$APP_GROUP" 2>/dev/null || id -g "$APP_USER")"
+    if command -v setpriv >/dev/null 2>&1; then
+      setpriv --reuid="$uid" --regid="$gid" --init-groups -- "$@"
+    elif command -v runuser >/dev/null 2>&1; then
+      runuser -u "$APP_USER" -- "$@"
+    else
+      "$@"
+    fi
+  else
+    "$@"
+  fi
+}
+
+chown_app() {
+  if can_drop_privs; then
+    chown -R "$APP_USER:$APP_GROUP" "$@" 2>/dev/null || true
+  fi
+}
+
+chown_share_dirs() {
+  local old_ifs="$IFS" d
+  IFS=':'
+  for d in ${TRIM_DATA_SHARE_PATHS:-}; do
+    [ -n "$d" ] && [ -d "$d" ] && chown_app "$d"
+  done
+  IFS="$old_ifs"
+}
+
+is_running() {
+  local pid hpid
+  pid="$(read_pid "$PID_FILE")"
+  hpid="$(read_pid "$HELPER_PID_FILE")"
+  check_process "$pid" && check_process "$hpid"
+}
+
+start_helper() {
+  if [ ! -x "$HELPER_BIN" ]; then
+    fail_msg "启动失败：未找到 opencode-helper 辅助程序，请重新安装应用。"
+    return 1
+  fi
+  rm -f "$HELPER_SOCKET" "$HELPER_PID_FILE"
+  : > "$HELPER_LOG" 2>/dev/null || true
+  nohup "$HELPER_BIN" -socket "$HELPER_SOCKET" -allowed-user "$APP_USER" >> "$HELPER_LOG" 2>&1 < /dev/null &
+  local hpid=$!
+  printf '%s' "$hpid" > "$HELPER_PID_FILE"
+  local i=0
+  while [ "$i" -lt 50 ]; do
+    if ! check_process "$hpid"; then
+      log_msg "opencode-helper exited during startup"
+      fail_msg "启动失败：opencode-helper 辅助程序异常退出，请查看应用日志。"
+      return 1
+    fi
+    if [ -S "$HELPER_SOCKET" ]; then
+      # 仅允许应用包用户连接该 Socket
+      chown "$APP_USER:$APP_GROUP" "$HELPER_SOCKET" 2>/dev/null || true
+      chmod 0600 "$HELPER_SOCKET" 2>/dev/null || true
+      return 0
+    fi
+    sleep 0.1
+    i=$((i + 1))
+  done
+  log_msg "opencode-helper startup timed out"
+  fail_msg "启动失败：opencode-helper 在 5 秒内未就绪，请查看应用日志。"
+  return 1
+}
+
+start_web() {
+  local web_env=(
+    "OPENCODE_HELPER_SOCKET=$HELPER_SOCKET"
+    "OPENCLASH_SOCKET_PATH=$REAL_SOCKET"
+    "HOME=$DATA_DIR"
+    "TRIM_APPDEST=$APP_DIR"
+    "TRIM_PKGETC=$CONF_DIR"
+    "TRIM_PKGVAR=$DATA_DIR"
+    "TRIM_DATA_SHARE_PATHS=${TRIM_DATA_SHARE_PATHS:-}"
+    "TRIM_TEMP_LOGFILE=${TRIM_TEMP_LOGFILE:-}"
+  )
+  if can_drop_privs; then
+    local uid gid
+    uid="$(id -u "$APP_USER")"
+    gid="$(id -g "$APP_GROUP" 2>/dev/null || id -g "$APP_USER")"
+    if command -v setpriv >/dev/null 2>&1; then
+      nohup setpriv --reuid="$uid" --regid="$gid" --init-groups -- env "${web_env[@]}" "$SERVER_BIN" serve >> "$LOG_FILE" 2>&1 < /dev/null &
+      WEB_LAUNCH_PID=$!
+      return 0
+    fi
+    if command -v runuser >/dev/null 2>&1; then
+      nohup runuser -u "$APP_USER" -- env "${web_env[@]}" "$SERVER_BIN" serve >> "$LOG_FILE" 2>&1 < /dev/null &
+      WEB_LAUNCH_PID=$!
+      return 0
+    fi
+  fi
+  nohup env "${web_env[@]}" "$SERVER_BIN" serve >> "$LOG_FILE" 2>&1 < /dev/null &
+  WEB_LAUNCH_PID=$!
+}
+
+start_app() {
+  local pid hpid
+  if is_running && [ -S "$SOCKET_PATH" ]; then
+    return 0
+  fi
+  # 清理上次残留 / 半启动状态
+  stop_app >/dev/null 2>&1 || true
+  mkdir -p "$CONF_DIR" "$DATA_DIR" "$LOG_DIR" 2>/dev/null
+  rm -f "$PID_FILE" "$HELPER_PID_FILE" "$SOCKET_PATH" "$REAL_SOCKET" "$HELPER_SOCKET"
+
+  # 数据目录与共享配置目录交给应用包用户（Web 与 mihomo 均以该用户运行）
+  chown_app "$CONF_DIR" "$DATA_DIR"
+  chown_share_dirs
+  touch "$LOG_FILE" "$HELPER_LOG" 2>/dev/null || true
+  chown_app "$LOG_FILE" "$HELPER_LOG"
+
+  # 统一网关要求 ${TRIM_APPDEST}/app.sock；Web 以包用户运行无法写入 root 拥有的安装目录，
+  # 因此由 root 生命周期脚本创建指向数据目录真实 Socket 的符号链接。
+  ln -s "$REAL_SOCKET" "$SOCKET_PATH" 2>/dev/null || true
+
+  log_msg "Starting OpenClash (helper + web as $APP_USER)..."
+
+  if [ ! -x "$SERVER_BIN" ]; then
+    log_msg "Server binary not found: $SERVER_BIN"
+    fail_msg "启动失败：未找到 OpenClash 服务程序，请重新安装应用。"
+    return 1
+  fi
+
+  cd "$APP_DIR" || { fail_msg "启动失败：无法进入应用目录。"; return 1; }
+
+  # 1) 启动受限 root helper（仅白名单 Unix Socket 操作）
+  if ! start_helper; then
+    stop_app >/dev/null 2>&1 || true
+    return 1
+  fi
+
+  # 2) 降权启动 Web 服务（不长期使用 root）
+  WEB_LAUNCH_PID=""
+  start_web
+  pid="$WEB_LAUNCH_PID"
+  printf '%s' "$pid" > "$PID_FILE"
+
+  # 等待 Web 服务在 Unix Socket 上就绪（最多约 10 秒）
+  local i=0
+  while [ "$i" -lt 50 ]; do
+    if ! check_process "$pid"; then
+      log_msg "Server exited during startup"
+      fail_msg "启动失败：OpenClash 服务异常退出，请查看应用日志。"
+      stop_app >/dev/null 2>&1 || true
+      return 1
+    fi
+    if ! check_process "$(read_pid "$HELPER_PID_FILE")"; then
+      log_msg "opencode-helper exited during web startup"
+      fail_msg "启动失败：opencode-helper 意外退出，请查看应用日志。"
+      stop_app >/dev/null 2>&1 || true
+      return 1
+    fi
+    if healthcheck; then
+      log_msg "OpenClash ready (web pid=$pid, helper pid=$(read_pid "$HELPER_PID_FILE"))"
+      return 0
+    fi
+    sleep 0.2
+    i=$((i + 1))
+  done
+
+  log_msg "Server startup timed out"
+  fail_msg "启动失败：OpenClash 服务在 10 秒内未就绪，请检查端口占用或查看应用日志。"
+  stop_app >/dev/null 2>&1 || true
+  return 1
+}
+
+stop_mihomo() {
+  # 后端正常退出时会自行停止 mihomo；这里兜底处理后端被强杀的情况
+  pkill -TERM -f "core/mihomo -d $DATA_DIR" 2>/dev/null || true
+  local i=0
+  while pgrep -f "core/mihomo -d $DATA_DIR" >/dev/null 2>&1 && [ "$i" -lt 10 ]; do
+    sleep 0.3
+    i=$((i + 1))
+  done
+  pkill -KILL -f "core/mihomo -d $DATA_DIR" 2>/dev/null || true
+}
+
+stop_one() {
+  local pid_file="$1" label="$2" pid
+  pid="$(read_pid "$pid_file")"
+  if check_process "$pid"; then
+    log_msg "Stopping $label (pid=$pid)..."
+    kill -TERM "$pid" 2>/dev/null || true
+    local count=0
+    while check_process "$pid" && [ "$count" -lt 15 ]; do
+      sleep 0.5
+      count=$((count + 1))
+    done
+    if check_process "$pid"; then
+      log_msg "$label did not exit after TERM, sending KILL"
+      kill -KILL "$pid" 2>/dev/null || true
+      sleep 0.3
+    fi
+  fi
+  rm -f "$pid_file"
+}
+
+stop_app() {
+  stop_one "$PID_FILE" "OpenClash server"
+  stop_mihomo
+  stop_one "$HELPER_PID_FILE" "opencode-helper"
+  rm -f "$PID_FILE" "$HELPER_PID_FILE" "$SOCKET_PATH" "$REAL_SOCKET" "$HELPER_SOCKET"
+  log_msg "Stopped"
+  return 0
+}
+
+case "$1" in
+  start)
+    start_app
+    exit $?
+    ;;
+  stop)
+    stop_app
+    exit $?
+    ;;
+  status)
+    if is_running; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    fail_msg "未知命令：$1"
+    exit 1
+    ;;
+esac

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>OpenClash for fnOS</title>
+  <link rel="icon" href="{{BASE}}/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="{{BASE}}/assets/app.css">
+  <script>window.__OC_BASE__ = {{BASE_JSON}};</script>
+</head>
+<body>
+  <div id="app">
+    <div class="boot" role="status">正在加载 OpenClash…</div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+  <noscript>
+    <div class="boot">OpenClash 管理页面需要启用 JavaScript。</div>
+  </noscript>
+  <script src="{{BASE}}/assets/app.js" defer></script>
+</body>
+</html>

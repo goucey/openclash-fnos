@@ -1,0 +1,7 @@
+# 构建产物与本地缓存
+/dist/
+/vendor/cores/
+/build/
+*.fpk
+*.log
+.DS_Store

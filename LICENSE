@@ -1,0 +1,46 @@
+MIT License
+
+Copyright (c) 2026 Goucey
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+第三方组件说明
+
+本项目复用并再分发以下开源项目的部分资产/二进制：
+
+- OpenClash（https://github.com/vernesong/OpenClash）— MIT License
+  复用其 GEO 数据（GeoSite.dat、Country.mmdb）、覆写模板（overwrite/）、
+  自定义列表模板（custom/）与规则集（rule_provider/）。
+- mihomo（https://github.com/MetaCubeX/mihomo）— GPL-3.0 License
+  内核二进制在构建阶段下载并打入应用包，未修改其代码；其源代码可从上游仓库获取。
+
+- MetaCubeX/meta-rules-dat（https://github.com/MetaCubeX/meta-rules-dat）
+  GEO 数据库来源：Country.mmdb、GeoSite.dat、GeoIP.dat 在用户触发在线更新时下载。
+- xishang0128/geoip（https://github.com/xishang0128/geoip）
+  ASN 数据库来源：GeoLite2-ASN.mmdb 在用户触发在线更新时下载。
+- Monaco Editor（https://github.com/microsoft/monaco-editor）— MIT License
+  内嵌代码 / YAML / JavaScript 编辑器组件。
+
+自研面板的页面分区（代理组 / 规则 / 连接 / 实时状态）参考了
+Clash Verge Rev（https://github.com/clash-verge-rev/clash-verge-rev）的
+信息架构与 GEO 默认下载镜像配置，但未复用其任何代码或资源。
+侧栏内核信息卡片与弹出层的信息卡片结构参考了 Clash-for-fnos
+（https://github.com/chenpingonline/Clash-for-fnos）的界面样式，未复用其代码或资源。

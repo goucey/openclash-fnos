@@ -1,0 +1,57 @@
+[
+  {
+    "stepTitle": "基础设置",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_mixed_port",
+        "label": "代理端口（HTTP / SOCKS 混合）",
+        "initValue": "7890",
+        "helpText": "安装后仍可在应用设置中修改，范围 1024-65535。",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入代理端口"
+          },
+          {
+            "pattern": "^[0-9]{4,5}$",
+            "message": "端口需为 4-5 位数字"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "field": "wizard_dns_port",
+        "label": "DNS 监听端口",
+        "initValue": "1053",
+        "helpText": "mihomo 内置 DNS 仅监听本机 127.0.0.1，用于代理规则中的域名解析。",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入 DNS 端口"
+          },
+          {
+            "pattern": "^[0-9]{4,5}$",
+            "message": "端口需为 4-5 位数字"
+          }
+        ]
+      },
+      {
+        "type": "select",
+        "field": "wizard_allow_lan",
+        "label": "允许局域网设备连接代理",
+        "initValue": "false",
+        "options": [
+          {
+            "label": "否，仅本机使用",
+            "value": "false"
+          },
+          {
+            "label": "是，允许局域网设备连接",
+            "value": "true"
+          }
+        ]
+      }
+    ]
+  }
+]

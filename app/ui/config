@@ -1,0 +1,17 @@
+{
+  ".url": {
+    "openclash.main": {
+      "title": "OpenClash for fnOS",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/openclash",
+      "gatewaySocket": "app.sock",
+      "url": "/app/openclash",
+      "allUsers": false,
+      "control": {
+        "accessPerm": "readonly"
+      }
+    }
+  }
+}
