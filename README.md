@@ -21,13 +21,13 @@
 - **概览**：运行状态与代理端口、快捷控制栏（单行居中：系统代理 / TUN代理 / TProxy代理 开关 + 代理模式）、实时流量曲线（横坐标时间标签 + 大图标指标卡片）、当前出口与代理信息、订阅流量卡片、**访问检查**（路由器 / 浏览器模式，百度 / 网易云 / GitHub / YouTube 延迟与趋势）与**解锁检测**（可选 17 项流媒体 / AI 服务，如 Netflix、YouTube Premium、Disney+、Prime Video、OpenAI、Claude、Bilibili 等）。
 - **代理 / 连接 / 规则**：完全自研（无第三方 dashboard），卡片式代理组（折叠 / 定位 / 排序 / 测速）、代理模式热切换、规则集管理、活动连接管理与流量 / 内存实时状态；规则与连接表格在卡片内滚动、表头吸顶。
 - **日志**：内核 / 服务日志切换、语义高亮（URL / 域名 / IP / 协议 / 耗时 / 策略等）、自动换行 / 自动刷新、合并导出日志（`GET /api/logs/download`）与脱敏调试日志（`POST /api/logs/debug`，Monaco 只读预览）。
-- **设置**：基础设置（代理端口三项独立开关、日志等级 radio 按钮组、全局开关、内核与 GEO、外观与编辑器）、**DNS 覆写**、**TUN代理**、**TProxy代理**、**系统代理**；底部浮动固定保存栏，基础设置与 GEO 修改后自动保存。
+- **设置**：基础设置（代理端口三项独立开关、日志等级 radio 按钮组、允许局域网连接 / 全局 IPv6 / 统一延迟开关、内核与 GEO、外观与编辑器）、**DNS 覆写**、**TUN代理**、**TProxy代理**、**系统代理**；DNS 覆写 / TUN / TProxy / 系统代理表单使用底部浮动固定保存栏，基础设置与 GEO 修改后自动保存。
 - **侧栏内核信息卡片**：普通模式左下角显示 `mihomo` 内核版本、系统（fnOS 版本号）、架构与运行状态；右上角按钮可一键切换完整菜单 / 图标菜单。菜单图标模式下悬停底部状态图标显示完整内核信息弹出层。
 - **外观与交互**：界面主题（跟随系统 / 浅色 / 深色，顶栏可快捷轮换）、Monaco 编辑器高亮与语法高亮主题、菜单图标模式、统一缓动与页面 / Tab / 弹窗 / 下拉 / Toast 过渡动画，支持 `prefers-reduced-motion`。
 
 ### 覆写能力
 位于“设置 → **DNS 覆写**”：
-- DNS 覆写总开关、监听地址、增强模式、Fake-IP 地址段与过滤模式（blacklist / whitelist / rule）
+- DNS 覆写总开关、监听地址、增强模式、Fake-IP IPv4 / IPv6 地址段与过滤模式（blacklist / whitelist / rule）
 - 结构化 DNS 服务器表格（nameserver / fallback / default-nameserver / proxy-server-nameserver，支持启用、端口、类型 UDP/TCP/TLS/HTTPS/QUIC/H3、禁用 IPv6、排序）
 - `nameserver-policy`、`proxy-server-nameserver-policy`（内联 Monaco YAML 校验）、回退过滤、Hosts 映射、直连域名服务器、Sniffer 域名嗅探
 - 配置仅在生成运行配置时注入（`etc/overwrite.json`），**不修改原始配置文件**；“运行配置预览”以 Monaco 只读展示最终配置（密钥脱敏）
@@ -35,16 +35,16 @@
 ### 透明代理与系统代理
 > 透明代理有两种互斥实现：**TUN** 与 **TProxy**（同一时间只能开启一种，开启一个会自动关闭另一个）；**系统代理** 是独立的环境变量代理方式，可与透明代理配合使用，但仅对读取环境变量的新会话生效。
 
-- **TUN代理**：内置受限 root 辅助组件 `opencode-helper` 为 mihomo 内核文件授予 `CAP_NET_ADMIN` / `CAP_NET_RAW`，mihomo 以 `openclash` 用户身份创建原生 TUN（`Meta` 网卡 + auto-route，接管 IPv4）；支持协议栈（mixed / mips / system / gVisor）、TCP 拥塞控制、MTU、DNS 劫持、bypass 网段、环境自检；默认关闭，开箱即用。
-- **TProxy代理**：设置页“TProxy代理”Tab 提供总开关、监听端口（默认 `7895`）、UDP 转发开关、IPv4 bypass 网段与环境自检；`opencode-helper` 通过 nftables 表 `ip openclash_tproxy`（prerouting / output 链）与策略路由（`fwmark 2026` → `table 2026` 本地路由）接管 IPv4 TCP / UDP 流量，mihomo 监听 `tproxy-port` 并启用 sniffer；与 TUN 互斥，开启 TProxy 自动关闭 TUN，反之亦然；停止 / 重启内核与退出时自动清理规则；需要系统提供 `nft`（nftables）与 `ip`（iproute2）命令；默认关闭。
-- **系统代理**：一键管理 `/etc/environment`、`/etc/profile`、`/etc/bash.bashrc` 受管块（`http_proxy` / `https_proxy` / `no_proxy` 等），支持自动跟随混合端口、应用范围开关与检测结果联动；关闭 / 卸载只清理本应用写入内容。
+- **TUN代理**：内置受限 root 辅助组件 `opencode-helper` 为 mihomo 内核文件授予 `CAP_NET_ADMIN` / `CAP_NET_RAW`，mihomo 以 `openclash` 用户身份创建原生 TUN（`Meta` 网卡 + auto-route，当前透明接管 IPv4）；支持协议栈（mixed / mips / system / gVisor）、TCP 拥塞控制、MTU、DNS 劫持、排除网段（IPv4 / IPv6 CIDR）与环境自检；默认关闭，内置 helper 无需手动安装。
+- **TProxy代理**：设置页“TProxy代理”Tab 提供总开关、监听端口（默认 `7895`）、UDP 转发开关（关闭时仅接管 TCP）、IPv4 排除网段（仅支持 IPv4 CIDR）与环境自检；`opencode-helper` 通过 nftables 表 `ip openclash_tproxy`（prerouting / output 链）与策略路由（`fwmark 2026` → `table 2026` 本地路由）接管 IPv4 TCP / UDP 流量，mihomo 监听 `tproxy-port` 并启用 sniffer；与 TUN 互斥，开启 TProxy 自动关闭 TUN，反之亦然；停止 / 重启内核与退出时自动清理规则；需要系统提供 `nft`（nftables）与 `ip`（iproute2）命令；默认关闭。
+- **系统代理**：一键管理 `/etc/environment`、`/etc/profile`、`/etc/bash.bashrc` 受管块（`http_proxy` / `https_proxy` / `all_proxy` / `no_proxy`，同时写入对应大写变量），支持自动跟随混合端口、应用范围开关与检测结果联动；关闭 / 卸载只清理本应用写入内容。
 - 详见 [docs/TUN-HELPER.md](docs/TUN-HELPER.md)。
 
 ### 原生应用与安全
 - **fnOS Root 模式权限模型**：`config/privilege` 为 `run-as: root`，生命周期脚本与 `opencode-helper` 以 root 运行，Web 服务通过 `setpriv` / `runuser` 降权为 `openclash` 包用户；mihomo 内核同样以 `openclash` 运行。
 - **统一网关**：接入 `/app/openclash`，校验管理员 Header；`/clash/*` 反代经本机 Unix Socket（`var/runtime/mihomo.sock`，权限 0600，随机密钥，不监听 TCP 控制端口）。
-- **受限 helper**：仅提供白名单动作（内核文件能力、系统代理受管块），不执行 shell、不读取配置；界面资源同源内嵌并启用 CSP。
-- **数据目录**：`TRIM_PKGETC`（设置 / 订阅 / 覆写）、`TRIM_PKGVAR`（运行配置 / 日志 / GEO / 在线升级内核）、共享目录 `openclash/profiles`（YAML 配置）。
+- **受限 helper**：仅提供白名单动作（内核文件能力、系统代理受管块、TProxy nftables / 策略路由规则），不提供任意命令执行、不读取配置；界面资源同源内嵌并启用 CSP。
+- **数据目录**：`TRIM_PKGETC`（设置 / 订阅 / 覆写 / 增强配置）、`TRIM_PKGVAR`（运行配置 / 运行时 Socket / 日志 / GEO 数据 / 在线升级内核）、共享目录 `openclash/profiles`（YAML 配置）。
 
 ## 界面预览
 
@@ -153,7 +153,7 @@ openclash-fnos/
 ├── app/                      # 桌面入口、图标与复用的 OpenClash 资产（GEO / 覆写模板 / 规则集）
 ├── src/server/               # Go 后端（go:embed 前端 web/ 与自研面板）
 │   ├── cmd/opencode-helper/  # 内置受限 root 辅助组件
-│   └── internal/tunhelper/   # 文件能力、系统代理受管块与控制协议
+│   └── internal/tunhelper/   # 文件能力、系统代理受管块、TProxy 规则与控制协议
 ├── scripts/                  # 构建、冒烟测试、图标生成、真机只读自检
 ├── docs/                     # 验证清单、计划、TUN 说明与界面截图
 ├── vendor/cores/             # mihomo 内核下载缓存（不进入 fpk）
@@ -162,14 +162,14 @@ openclash-fnos/
 
 ## 文档
 
-- [docs/TUN-HELPER.md](docs/TUN-HELPER.md) — TUN代理与系统代理、权限模型、辅助组件说明
+- [docs/TUN-HELPER.md](docs/TUN-HELPER.md) — TUN/TProxy 透明代理、系统代理、权限模型与辅助组件说明
 - [docs/VERIFY.md](docs/VERIFY.md) — 真机安装 / 升级 / 功能验证清单与本地回归
 - [docs/PLAN.md](docs/PLAN.md) — 阶段计划与版本演进
 
 ## 已知限制
 
-- TUN 仅接管 IPv4，且需要 `/dev/net/tun`；TProxy 仅接管 IPv4，需要系统提供 `nft` 与 `ip`，且与 TUN 互斥；系统代理仅影响新会话读取的环境变量，Docker / systemd 等不保证生效。
-- 覆写为结构化配置，不执行 OpenClash 的 Ruby 覆写脚本 DSL；规则由全局规则 / 订阅增强管理。
+- TUN / TProxy 透明代理当前仅接管 IPv4 流量：TUN 需要 `/dev/net/tun`，固定使用 `route-address: 0.0.0.0/0`，不会通过 TUN 接管 IPv6 路由；TProxy 需要系统提供 `nft` 与 `ip`，通过 `ip openclash_tproxy` 与 IPv4 策略路由接管 IPv4 TCP / UDP；二者互斥。应用内的“全局 IPv6”、DNS IPv6 解析 / Fake-IP IPv6 / `IP-CIDR6` 规则可用于代理端口与 DNS 场景；TUN 排除网段支持填写 IPv6 CIDR（仅用于排除，不代表接管 IPv6）；系统代理仅影响新会话读取的环境变量，Docker / systemd 等不保证生效。
+- 覆写为结构化配置，不执行 OpenClash 的 Ruby 覆写脚本 DSL；全局 / 订阅扩展脚本使用内置 JavaScript 运行时（3 秒执行超时），规则由全局规则 / 订阅增强管理。
 - 内核在线升级需要 NAS 能访问 GitHub（或配置可用镜像 / 代理）；离线时使用内置内核。
 - 订阅源可能按 User-Agent / IP / 设备数限制，403 或 `UUID Invalid` 等需在订阅源或 User-Agent 设置中处理。
 
