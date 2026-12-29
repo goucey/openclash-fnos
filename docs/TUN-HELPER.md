@@ -1,6 +1,6 @@
 # TUN代理、TProxy代理、系统代理与 opencode-helper
 
-> 状态：**v1.10.90** 已将生命周期切换为 fnOS **Root 模式**（`config/privilege` → `run-as: root`），随包内置受限 root 辅助组件 **`opencode-helper`**，安装后自动启动；TUN / TProxy 透明代理与系统代理开箱即用，无需手动安装 helper。
+> 状态：**v1.10.91** 已将生命周期切换为 fnOS **Root 模式**（`config/privilege` → `run-as: root`），随包内置受限 root 辅助组件 **`opencode-helper`**，安装后自动启动；TUN / TProxy 透明代理与系统代理开箱即用，无需手动安装 helper。
 >
 > 权限模型遵循 fnOS 官方「应用权限」建议：只有根生命周期脚本与受限辅助组件使用 root，长期对外提供服务的 Web 与代理进程仍降权为 `openclash` 包用户运行。
 
