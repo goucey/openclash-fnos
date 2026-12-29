@@ -6344,10 +6344,10 @@
       const policy = r.proxy || '—';
       const exitText = exit ? ('→ ' + exit + (panelIsInfoNode(exit) ? '（疑似信息节点）' : '')) : '';
       return '<tr>' +
-        '<td class="cell-mono col-idx">' + (i + 1) + '</td>' +
-        '<td><span class="badge outline">' + esc(r.type || '—') + '</span></td>' +
-        '<td class="rule-payload" title="' + esc(r.payload || '') + '">' + esc(r.payload || '—') + '</td>' +
-        '<td class="rule-out-cell" title="' + esc(policy + (exitText ? ' ' + exitText : '')) + '"><div class="rule-out"><span class="cell-mono rule-policy">' + esc(policy) + '</span>' +
+        '<td class="cell-mono col-idx" data-label="#">' + (i + 1) + '</td>' +
+        '<td data-label="类型"><span class="badge outline">' + esc(r.type || '—') + '</span></td>' +
+        '<td class="rule-payload" data-label="匹配内容" title="' + esc(r.payload || '') + '">' + esc(r.payload || '—') + '</td>' +
+        '<td class="rule-out-cell" data-label="出站策略 / 实际出口" title="' + esc(policy + (exitText ? ' ' + exitText : '')) + '"><div class="rule-out"><span class="cell-mono rule-policy">' + esc(policy) + '</span>' +
           (exitText ? '<span class="cell-sub rule-exit">' + esc(exitText) + '</span>' : '') +
         '</div></td>' +
       '</tr>';
@@ -7516,19 +7516,19 @@
         const typ = row.type || 'udp';
         const typeOpts = OW_DNS_TYPE_OPTIONS.some(function (o) { return o.value === typ; }) ? OW_DNS_TYPE_OPTIONS : OW_DNS_TYPE_OPTIONS.concat([{ value: typ, label: typ }]);
         return '<tr data-ow-dns-id="' + row._id + '">' +
-          '<td class="ow-dns-idx">' + (idx + 1) + '</td>' +
-          '<td class="ow-dns-center"><input type="checkbox" class="check" data-ow-dns-field="enabled" aria-label="启用"' + (row.enabled ? ' checked' : '') + '></td>' +
-          '<td>' + ocSelectHTML('ow-dns-group-' + row._id, row.group || group, OW_DNS_GROUP_OPTIONS, null, '服务器分组') + '</td>' +
-          '<td><input type="text" data-ow-dns-field="address" value="' + esc(row.address || '') + '" placeholder="114.114.114.114 / doh.pub/dns-query" autocomplete="off" spellcheck="false"></td>' +
-          '<td><input type="text" data-ow-dns-field="port" value="' + esc(row.port || '') + '" placeholder="可选" inputmode="numeric" autocomplete="off"></td>' +
-          '<td>' + ocSelectHTML('ow-dns-type-' + row._id, typ, typeOpts, null, '服务器类型') + '</td>' +
-          '<td class="ow-dns-center"><input type="checkbox" class="check" data-ow-dns-field="disable_ipv6" aria-label="禁用 IPv6"' + (row.disable_ipv6 ? ' checked' : '') + '></td>' +
-          '<td><div class="ow-dns-sort">' +
+          '<td class="ow-dns-idx" data-label="序号">' + (idx + 1) + '</td>' +
+          '<td class="ow-dns-center" data-label="启用"><input type="checkbox" class="check" data-ow-dns-field="enabled" aria-label="启用"' + (row.enabled ? ' checked' : '') + '></td>' +
+          '<td data-label="服务器分组">' + ocSelectHTML('ow-dns-group-' + row._id, row.group || group, OW_DNS_GROUP_OPTIONS, null, '服务器分组') + '</td>' +
+          '<td data-label="服务器地址"><input type="text" data-ow-dns-field="address" value="' + esc(row.address || '') + '" placeholder="114.114.114.114 / doh.pub/dns-query" autocomplete="off" spellcheck="false"></td>' +
+          '<td data-label="服务器端口"><input type="text" data-ow-dns-field="port" value="' + esc(row.port || '') + '" placeholder="可选" inputmode="numeric" autocomplete="off"></td>' +
+          '<td data-label="服务器类型">' + ocSelectHTML('ow-dns-type-' + row._id, typ, typeOpts, null, '服务器类型') + '</td>' +
+          '<td class="ow-dns-center" data-label="禁用 IPv6"><input type="checkbox" class="check" data-ow-dns-field="disable_ipv6" aria-label="禁用 IPv6"' + (row.disable_ipv6 ? ' checked' : '') + '></td>' +
+          '<td data-label="排序"><div class="ow-dns-sort">' +
             '<button type="button" class="icon-btn" data-ow-dns-action="up" title="上移" aria-label="上移"' + (idx === 0 ? ' disabled' : '') + '>' + icon('arrowUp', 'sm') + '</button>' +
             '<button type="button" class="icon-btn" data-ow-dns-action="down" title="下移" aria-label="下移"' + (idx === rows.length - 1 ? ' disabled' : '') + '>' + icon('arrowDown', 'sm') + '</button>' +
           '</div></td>' +
-          '<td><button type="button" class="btn small" data-ow-dns-action="edit">编辑</button></td>' +
-          '<td><button type="button" class="btn small danger" data-ow-dns-action="delete">删除</button></td>' +
+          '<td data-label="编辑"><button type="button" class="btn small" data-ow-dns-action="edit">编辑</button></td>' +
+          '<td data-label="删除"><button type="button" class="btn small danger" data-ow-dns-action="delete">删除</button></td>' +
         '</tr>';
       }).join('');
       rows.forEach(function (row) {

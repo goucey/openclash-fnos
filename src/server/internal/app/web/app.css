@@ -709,6 +709,33 @@ input[type="checkbox"].check { width: 16px; height: 16px; accent-color: var(--ac
   .rules-table-wrap { max-height: 60vh; }
 }
 .rules-table td.rule-payload { overflow-wrap: anywhere; word-break: break-word; font-size: .85rem; }
+/* 移动端规则列表：每条规则转为卡片布局 */
+@media (max-width: 600px) {
+  .rules-table-wrap { max-height: 60vh; overflow-y: auto; overflow-x: visible; margin: 0; padding: 0 2px 2px; }
+  .rules-table { display: block; width: 100%; min-width: 0; font-size: .82rem; }
+  .rules-table thead { display: none; }
+  .rules-table tbody { display: grid; gap: 10px; }
+  .rules-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .rules-table tbody td { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .rules-table tbody td::before { content: attr(data-label); font-size: .7rem; font-weight: 550; color: var(--ink-3); line-height: 1.2; }
+  .rules-table tbody td.col-idx { grid-column: 1; grid-row: 1; flex-direction: row; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: .74rem; font-weight: 600; }
+  .rules-table tbody td.col-idx::before { display: none; }
+  .rules-table tbody td[data-label="类型"] { grid-column: 2; grid-row: 1; flex-direction: row; align-items: center; justify-content: flex-end; }
+  .rules-table tbody td[data-label="类型"]::before { display: none; }
+  .rules-table tbody td.rule-payload { grid-column: 1 / -1; grid-row: 2; font-size: .84rem; line-height: 1.5; overflow-wrap: anywhere; word-break: break-word; }
+  .rules-table tbody td.rule-out-cell { grid-column: 1 / -1; grid-row: 3; white-space: normal; }
+  .rules-table .rule-out { flex-wrap: wrap; white-space: normal; gap: 4px 6px; align-items: flex-start; }
+  .rules-table .rule-out .rule-policy { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-size: .76rem; line-height: 1.6; }
+  .rules-table .rule-out .rule-exit { flex: 1 1 auto; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.5; }
+}
 .load-more { display: flex; justify-content: center; padding: 14px 0 2px; }
 
 .conn-table td { vertical-align: top; }
@@ -3489,6 +3516,54 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
 .ow-dns-sort .icon-btn:disabled { opacity: .35; }
 .ow-dns-empty td { padding: 22px 12px; text-align: center; color: var(--ink-3); font-size: .84rem; }
 .ow-dns-table tr.editing { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+
+/* 移动端 DNS 服务器表格：转为单据卡片布局，避免横向滚动查看多列 */
+@media (max-width: 760px) {
+  .ow-dns-tabs-bar { flex-wrap: wrap; }
+  .ow-dns-tabs-bar .ow-dns-tabs { flex: 1 1 100%; order: 1; }
+  .ow-dns-tabs-bar .btn { order: 2; margin-left: auto; }
+  .ow-dns-table-wrap .table-wrap { border: 0; border-radius: 0; background: transparent; overflow: visible; margin: 0; padding: 0; }
+  .ow-dns-table { display: block; width: 100%; min-width: 0; font-size: .82rem; }
+  .ow-dns-table thead { display: none; }
+  .ow-dns-table tbody { display: grid; gap: 10px; }
+  .ow-dns-table tr:not(.ow-dns-empty) {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px 4px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .ow-dns-table tr.ow-dns-empty { display: block; }
+  .ow-dns-table tr.ow-dns-empty td { display: block; width: 100%; padding: 18px 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-2); }
+  .ow-dns-table td { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0; border: 0; }
+  .ow-dns-table td::before { content: attr(data-label); font-size: .7rem; font-weight: 550; color: var(--ink-3); line-height: 1.2; }
+  .ow-dns-table td.ow-dns-idx { grid-column: 1; grid-row: 1; flex-direction: row; align-items: center; justify-content: center; align-self: center; width: 28px; height: 28px; padding: 0; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: .74rem; font-weight: 600; }
+  .ow-dns-table td.ow-dns-idx::before { display: none; }
+  .ow-dns-table td[data-label="启用"] { grid-column: 2 / span 2; grid-row: 1; flex-direction: row; align-items: center; gap: 6px; }
+  .ow-dns-table td[data-label="启用"]::before,
+  .ow-dns-table td[data-label="禁用 IPv6"]::before { font-size: .74rem; font-weight: 560; color: var(--ink-2); }
+  .ow-dns-table td[data-label="禁用 IPv6"] { grid-column: 4 / span 3; grid-row: 1; flex-direction: row; align-items: center; gap: 6px; }
+  .ow-dns-table td[data-label="排序"] { grid-column: 7 / span 2; grid-row: 1; align-items: flex-end; }
+  .ow-dns-table td[data-label="排序"]::before,
+  .ow-dns-table td[data-label="编辑"]::before,
+  .ow-dns-table td[data-label="删除"]::before { display: none; }
+  .ow-dns-table .ow-dns-sort { justify-content: flex-end; width: 100%; gap: 3px; }
+  .ow-dns-table .ow-dns-sort .icon-btn { width: 26px; height: 26px; }
+  .ow-dns-table td[data-label="服务器分组"] { grid-column: 1 / -1; grid-row: 2; }
+  .ow-dns-table td[data-label="服务器地址"] { grid-column: 1 / -1; grid-row: 3; }
+  .ow-dns-table td[data-label="服务器端口"] { grid-column: 1 / span 3; grid-row: 4; }
+  .ow-dns-table td[data-label="服务器类型"] { grid-column: 4 / span 5; grid-row: 4; }
+  .ow-dns-table td[data-label="编辑"] { grid-column: 5 / span 2; grid-row: 5; }
+  .ow-dns-table td[data-label="删除"] { grid-column: 7 / span 2; grid-row: 5; }
+  .ow-dns-table td[data-label="编辑"] .btn,
+  .ow-dns-table td[data-label="删除"] .btn { width: 100%; }
+  .ow-dns-table .oc-select,
+  .ow-dns-table .oc-select-form { width: 100%; }
+  .ow-dns-table input[type="text"] { width: 100%; }
+}
 .ow-dns-add-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin-top: 10px; }
 .ow-dns-add-row .hint { font-size: .76rem; line-height: 1.5; color: var(--ink-3); }
 .ow-dns-add-row .btn { margin-left: auto; }
