@@ -3449,8 +3449,10 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
 .ow-dns-range { margin-top: 12px; max-width: 460px; }
 
 /* 覆写 DNS：参考 Clash Verge 的 Tab 化 DNS 配置 */
-.ow-dns-main-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
+.ow-dns-main-tabs { display: flex; gap: 6px; flex-wrap: nowrap; max-width: 100%; margin: 10px 0 14px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.ow-dns-main-tabs::-webkit-scrollbar { display: none; }
 .ow-dns-main-tab {
+  flex: none;
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
