@@ -1556,6 +1556,14 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
   table.rows.responsive tbody td[data-label]::before { content: attr(data-label) "："; color: var(--ink-3); font-size: .78rem; }
   table.rows.responsive tbody td:first-child { flex: 1 1 100%; padding-left: 0; }
   table.rows.responsive tbody tr.active td:first-child { box-shadow: none; }
+  /* 移动端连接卡片：隐藏目标标签，来源与关闭按钮同一行 */
+  table.rows.responsive.conn-table tbody tr { align-items: center; gap: 6px 10px; padding: 12px 0; }
+  table.rows.responsive.conn-table tbody td[data-label="目标 / 进程"]::before { display: none; }
+  table.rows.responsive.conn-table tbody td[data-label="来源"] { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; overflow-wrap: anywhere; }
+  table.rows.responsive.conn-table tbody td[data-label="来源"]::before { flex: none; }
+  table.rows.responsive.conn-table tbody td.col-actions { width: auto; flex: none; margin-left: auto; align-self: center; justify-content: flex-end; }
+  table.rows.responsive.conn-table tbody td.col-actions .cell-actions { justify-content: flex-end; flex-wrap: nowrap; }
+  table.rows.responsive.conn-table tbody td.col-actions .icon-btn { width: 30px; height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1820,8 +1828,9 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
 }
 
 @media (max-width: 600px) {
-  .console-bar { flex-wrap: wrap; padding: 9px 12px; }
-  .console-bar > .btn { margin-left: auto; }
+  .console-bar { flex-wrap: nowrap; align-items: flex-start; padding: 9px 10px 9px 12px; gap: 8px; }
+  .console-bar .egress-bar { flex: 1 1 0; min-width: 0; }
+  .console-bar > .btn { margin-left: 0; margin-top: 2px; }
   .live-strip .live-chart .spark { height: 76px; }
   .live-metrics.overview-metrics { gap: 8px; padding: 10px; }
   .overview-metrics .live-stat { padding: 10px; gap: 8px; border-radius: 12px; }
@@ -2102,6 +2111,12 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
 
 /* 运行状态卡片事实信息：移除局域网访问（右侧端口提示已包含），保留两列 */
 .runtime-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+/* 移动端单列：覆盖上方两列规则，避免代理模式 / DNS 监听挤在半行导致换行错位 */
+@media (max-width: 600px) {
+  .runtime-facts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .runtime-facts > div + div { border-top: 1px solid var(--line); padding-top: 8px; }
+  .runtime-facts dd.mono { white-space: normal; }
+}
 
 /* 代理端口区：本机 / 局域网两行显示，复制与修改改为端口后的图标按钮 */
 .port-number-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -2241,11 +2256,12 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
   .ip-col:nth-child(2n+1) { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 600px) {
-  .ip-row { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
-  .ip-col { padding: 9px 0; border-left: 0; }
-  .ip-col:first-child { padding-top: 0; }
-  .ip-col:last-child { padding-bottom: 0; }
-  .ip-col + .ip-col { border-top: 1px solid var(--line); }
+  .ip-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; }
+  .ip-col { padding: 8px 12px 8px 0; border-left: 0; }
+  .ip-col:nth-child(even) { padding: 8px 0 8px 12px; border-left: 1px solid var(--line); }
+  .ip-col:nth-child(-n+2) { padding-top: 0; }
+  .ip-col:nth-child(n+3) { padding-bottom: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+  .ip-col-value, .ip-col-value.mono { font-size: .86rem; }
 }
 
 /* 快捷控制：单行三段（系统代理开关 / TUN 开关 / 代理模式） */
@@ -2271,11 +2287,18 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
 .quick-seg-mode .btn-group button { padding: 5px 12px; font-size: .82rem; }
 @media (max-width: 760px) {
   .quick-bar { flex-direction: column; align-items: stretch; gap: 0; }
-  .quick-seg { flex: none; padding: 10px 0; border-left: 0; border-top: 1px solid var(--line); }
+  .quick-seg { flex: none; flex-direction: row; flex-wrap: nowrap; align-items: center; padding: 10px 0; border-left: 0; border-top: 1px solid var(--line); }
   .quick-seg:first-child { border-top: 0; padding-top: 0; }
   .quick-seg:last-child { padding-bottom: 0; }
   .quick-control { margin-left: 0; }
-  .quick-seg-mode .btn-group { margin-left: 0; }
+  .quick-seg-mode { justify-content: flex-start; gap: 10px; }
+  .quick-seg-mode .quick-title { flex: none; }
+  .quick-seg-mode .quick-control { flex: 0 1 auto; min-width: 0; }
+  .quick-seg-mode .btn-group { margin-left: 0; flex: none; }
+}
+@media (max-width: 360px) {
+  .quick-seg-mode { gap: 8px; }
+  .quick-seg-mode .btn-group button { padding: 5px 9px; font-size: .78rem; }
 }
 
 /* 当前代理信息：移除标题行，刷新改为行内图标按钮 */
@@ -2446,7 +2469,10 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
 @media (max-width: 600px) {
   .oc-select-menu { max-width: calc(100vw - 28px); max-height: 252px; }
   .ip-auto-refresh span { display: none; }
-  .overview-ip-row-wrap { gap: 8px; }
+  .overview-ip-row-wrap { flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .overview-ip-row-wrap #overview-ip-box { order: 2; flex: 1 1 100%; min-height: 0; }
+  .overview-ip-row-wrap .ip-auto-refresh { order: 1; margin-left: auto; }
+  .overview-ip-row-wrap .overview-ip-refresh { order: 1; width: 30px; height: 30px; margin-top: 0; }
 }
 
 /* 实时流量卡片圆角裁剪（修复底部直角） */
