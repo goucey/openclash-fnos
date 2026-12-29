@@ -4135,3 +4135,31 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
   .menu-icon-only .nav { justify-content: center; }
   .menu-icon-only .nav a { padding: 7px 10px; }
 }
+
+/* 连接 / 规则 / 日志页：占满剩余视口高度并让内容区内部滚动，底部保留 30px 留白 */
+#page[data-page="panel-connections"],
+#page[data-page="panel-rules"],
+#page[data-page="logs"] {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  height: calc(100vh - 64px);
+  min-height: 420px;
+}
+#page[data-page="panel-connections"] > .panel-top-sticky,
+#page[data-page="panel-rules"] > .panel-top-sticky,
+#page[data-page="logs"] > .log-toolbar { flex: none; }
+#page[data-page="panel-connections"] #panel-body,
+#page[data-page="panel-rules"] #panel-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#page[data-page="panel-connections"] .conn-table-wrap,
+#page[data-page="panel-rules"] .rules-table-wrap { flex: 1 1 auto; min-height: 0; max-height: none; }
+#page[data-page="logs"] .log-view { flex: 1 1 auto; min-height: 0; height: auto; }
+@media (max-width: 960px) {
+  #page[data-page="panel-connections"],
+  #page[data-page="panel-rules"],
+  #page[data-page="logs"] {
+    height: calc(100vh - 97px - 52px);
+    height: calc(100dvh - 97px - 52px);
+    min-height: 360px;
+  }
+}

@@ -1070,6 +1070,8 @@
     const next = parseRoute();
     const prevPage = route.page;
     route = next;
+    const pageEl = $('#page');
+    if (pageEl) pageEl.dataset.page = route.page === 'panel' ? 'panel-' + (route.tab || 'proxies') : route.page;
     closeDialog();
     if (route.page !== 'profile-edit') state.editing = null;
     if (prevPage === 'logs' && route.page !== 'logs') stopLogsTimer();
@@ -1092,6 +1094,8 @@
   }
 
   async function renderRoute() {
+    const pageEl = $('#page');
+    if (pageEl) pageEl.dataset.page = route.page === 'panel' ? 'panel-' + (route.tab || 'proxies') : route.page;
     switch (route.page) {
       case 'overview':
         await Promise.all([
