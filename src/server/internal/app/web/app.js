@@ -3190,8 +3190,45 @@
       const btn = wrap.querySelector('[data-action="sub-more"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       const menu = wrap.querySelector('.sub-menu');
-      if (menu) menu.hidden = true;
+      if (menu) {
+        menu.hidden = true;
+        menu.classList.remove('sub-menu-fixed');
+        menu.style.top = '';
+        menu.style.left = '';
+        menu.style.maxHeight = '';
+        menu.style.overflowY = '';
+      }
     });
+  }
+
+  // 计算卡片“更多”菜单的固定定位，确保菜单始终位于顶栏下方且不超出视口；空间不足时菜单内部滚动
+  function positionSubMenu(btn, menu) {
+    if (!btn || !menu) return;
+    const margin = 8;
+    const gap = 6;
+    const topbar = document.querySelector('.topbar');
+    const topbarRect = topbar ? topbar.getBoundingClientRect() : null;
+    const safeTop = Math.max(margin, topbarRect ? topbarRect.bottom + margin : margin);
+    const safeBottom = window.innerHeight - margin;
+    const btnRect = btn.getBoundingClientRect();
+    menu.classList.add('sub-menu-fixed');
+    menu.style.maxHeight = 'none';
+    menu.style.overflowY = 'visible';
+    const menuW = Math.min(menu.offsetWidth || 168, window.innerWidth - margin * 2);
+    const naturalH = Math.max(menu.scrollHeight, menu.offsetHeight);
+    const spaceBelow = safeBottom - (btnRect.bottom + gap);
+    const spaceAbove = (btnRect.top - gap) - safeTop;
+    let placeBelow = spaceBelow >= naturalH;
+    if (!placeBelow && spaceAbove < naturalH) placeBelow = spaceBelow >= spaceAbove;
+    const maxH = Math.max(80, Math.min(naturalH, placeBelow ? spaceBelow : spaceAbove));
+    let top = placeBelow ? btnRect.bottom + gap : btnRect.top - gap - maxH;
+    top = Math.max(safeTop, Math.min(top, safeBottom - maxH));
+    let left = btnRect.right - menuW;
+    left = Math.max(margin, Math.min(left, window.innerWidth - margin - menuW));
+    menu.style.top = Math.round(top) + 'px';
+    menu.style.left = Math.round(left) + 'px';
+    menu.style.maxHeight = Math.round(maxH) + 'px';
+    menu.style.overflowY = naturalH > maxH ? 'auto' : 'visible';
   }
 
   function subscriptionExpiryText(sub) {
@@ -9557,7 +9594,12 @@
     const btn = ev.target && ev.target.closest ? ev.target.closest('.help-tip') : null;
     if (btn && helpTipBtn === btn && !btn.classList.contains('is-open')) hideHelpTip();
   });
-  window.addEventListener('resize', function () { if (helpTipBtn) adjustHelpTip(helpTipBtn); });
+  window.addEventListener('resize', function () { if (helpTipBtn) adjustHelpTip(helpTipBtn); closeSubMenus(); });
+  window.addEventListener('scroll', function (ev) {
+    if (!state.subMoreOpen) return;
+    if (ev.target && ev.target.closest && ev.target.closest('.sub-menu')) return;
+    closeSubMenus();
+  }, true);
   window.addEventListener('scroll', function () { if (helpTipBtn) { if (helpTipBtn.isConnected) adjustHelpTip(helpTipBtn); else hideHelpTip(); } }, true);
   document.addEventListener('click', function (ev) {
     const helpBtn = ev.target && ev.target.closest ? ev.target.closest('.help-tip') : null;
@@ -9671,8 +9713,7 @@
             if (menu) {
               menu.hidden = false;
               wrap.classList.remove('drop-up');
-              const rect = menu.getBoundingClientRect();
-              if (rect.height > 0 && rect.bottom > window.innerHeight - 8) wrap.classList.add('drop-up');
+              positionSubMenu(el, menu);
             }
           }
         }

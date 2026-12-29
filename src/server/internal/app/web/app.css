@@ -2671,6 +2671,7 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
   white-space: nowrap;
 }
 .sub-more.drop-up .sub-menu { top: auto; bottom: calc(100% + 6px); }
+.sub-menu.sub-menu-fixed { position: fixed; right: auto; bottom: auto; z-index: 1000; box-shadow: 0 18px 40px -16px rgba(15, 23, 42, .45), 0 2px 6px rgba(15, 23, 42, .08); }
 .sub-menu-item:hover { background: var(--surface-2); }
 .sub-menu-item.danger { color: var(--danger); }
 .sub-menu-item.disabled { color: var(--ink-3); cursor: not-allowed; }
@@ -3704,7 +3705,7 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
 .geo-download-btn .geo-spinner { width: 13px; height: 13px; color: var(--accent); }
 
 /* ---------- 页面过渡与微动效（v1.10.59） ---------- */
-#page.page-enter { animation: page-fade-in .22s var(--ease-out) both; }
+#page.page-enter { animation: page-fade-in .22s var(--ease-out); }
 @keyframes page-fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .settings-panel.is-entering { animation: settings-panel-in .22s var(--ease-out) both; }
 @keyframes settings-panel-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
