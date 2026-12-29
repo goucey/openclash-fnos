@@ -1,6 +1,6 @@
 # OpenClash for fnOS
 
-> 作者：Goucey · 当前版本：**v1.10.91**
+> 作者：Goucey · 当前版本：**v1.10.92**
 
 **OpenClash for fnOS** 是基于 mihomo 内核的飞牛 fnOS 原生代理管理应用（`.fpk`）。项目参考 [OpenClash](https://github.com/vernesong/OpenClash) 的设计思路，复用 mihomo 内核、GEO 数据与规则集资产，重新实现符合 fnOS 规范的应用包、生命周期脚本、Go 后端与自研 Web 管理界面。
 
@@ -97,14 +97,14 @@
 1. 在 fnOS 设备上安装（管理员权限）：
 
    ```bash
-   appcenter-cli install-fpk openclash_1.10.91_amd64.fpk
+   appcenter-cli install-fpk openclash_1.10.92_amd64.fpk
    ```
 
    也可在应用中心“手动安装”选择 `.fpk`（未签名调试包会提示安全确认）。
 2. 安装向导填写混合代理端口（默认 `7890`）、DNS 监听端口（默认 `1053`）、是否允许局域网访问；向导中的端口冲突会自动修正。
 3. 桌面入口 **OpenClash for fnOS** 仅管理员可见，打开后进入 `/app/openclash`。
 4. 在“订阅”页添加远程订阅或本地配置，选择当前配置后在概览点击启动内核（或服务启动时自动启动）。
-5. 升级使用**更高版本号**的 `.fpk`（例如 `1.10.91` 覆盖 `1.10.90`）；升级会停止旧服务、保留设置 / 配置 / 订阅 / 日志 / GEO 数据，`opencode-helper` 随包更新。
+5. 升级使用**更高版本号**的 `.fpk`（例如 `1.10.92` 覆盖 `1.10.91`）；升级会停止旧服务、保留设置 / 配置 / 订阅 / 日志 / GEO 数据，`opencode-helper` 随包更新。
 
 详细真机验证步骤见 [docs/VERIFY.md](docs/VERIFY.md)。
 

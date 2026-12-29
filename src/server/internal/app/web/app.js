@@ -253,6 +253,7 @@
     logs: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
     settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/>',
     play: '<path d="m6 4 14 8-14 8z" fill="currentColor" stroke="none"/>',
+    pause: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
     stop: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/>',
     restart: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -6505,7 +6506,7 @@
         '<span class="cell-sub" id="rules-count"></span></div>';
     } else {
       toolbar = '<div class="panel-bar"><input id="conn-filter" class="filter-input" type="search" placeholder="过滤连接：主机、规则、链路或进程" aria-label="过滤连接" value="' + esc(state.panel.connFilter) + '" autocomplete="off">' +
-        '<label class="inline-check"><input type="checkbox" class="check" id="conn-paused"' + (state.panel.connPaused ? ' checked' : '') + '> 暂停刷新</label><span class="spacer"></span>' +
+        '<button class="btn small conn-pause-btn' + (state.panel.connPaused ? ' soft' : '') + '" type="button" id="conn-paused" data-action="panel-toggle-pause" aria-pressed="' + (state.panel.connPaused ? 'true' : 'false') + '" title="' + (state.panel.connPaused ? '继续自动刷新活动连接' : '暂停自动刷新活动连接') + '">' + icon(state.panel.connPaused ? 'play' : 'pause', 'sm') + '<span>' + (state.panel.connPaused ? '继续刷新' : '暂停刷新') + '</span></button><span class="spacer"></span>' +
         '<button class="btn icon small danger" type="button" data-action="panel-close-all" title="关闭全部连接" aria-label="关闭全部连接">' + icon('x', 'sm') + '</button></div>';
     }
 
@@ -7018,7 +7019,8 @@
       xl: true,
       hideConfirm: true,
       cancelText: '取消',
-      extraFoot: '<button type="button" class="btn" id="rp-import-save" disabled>保存到订阅</button>' +
+      extraFoot: '<button type="button" class="btn rp-import-back" id="rp-import-back">' + icon('back', 'sm') + '返回</button>' +
+        '<button type="button" class="btn" id="rp-import-save" disabled>保存到订阅</button>' +
         '<button type="button" class="btn primary" id="rp-import-save-apply" disabled>保存并应用</button>',
       body:
         '<div id="rp-import-error" class="dialog-error" role="alert"></div>' +
@@ -7051,6 +7053,8 @@
       onOpen: function (dlg) {
         let sourceType = 'file';
         let preview = null;
+        const backBtn = $('#rp-import-back', dlg);
+        if (backBtn) backBtn.addEventListener('click', function () { renderRuleProvidersDialog(); });
         const errEl = $('#rp-import-error', dlg);
         const saveBtn = $('#rp-import-save', dlg);
         const saveApplyBtn = $('#rp-import-save-apply', dlg);
@@ -9724,6 +9728,16 @@
       case 'panel-locate-current': panelLocateCurrentGroup(el.dataset.group || ''); break;
       case 'panel-sort-group': panelLoopSortMode(el.dataset.group || ''); break;
       case 'panel-select-proxy': guard(panelSelectProxy(el.dataset.group || '', el.dataset.proxy || '')); break;
+      case 'panel-toggle-pause': {
+        state.panel.connPaused = !state.panel.connPaused;
+        const paused = state.panel.connPaused;
+        el.classList.toggle('soft', paused);
+        el.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        el.title = paused ? '继续自动刷新活动连接' : '暂停自动刷新活动连接';
+        el.innerHTML = icon(paused ? 'play' : 'pause', 'sm') + '<span>' + (paused ? '继续刷新' : '暂停刷新') + '</span>';
+        if (!paused) guardLoadConnections();
+        break;
+      }
       case 'panel-close-conn': guard(panelCloseConnection(el.dataset.id || '')); break;
       case 'panel-close-all': openCloseAllConnections(); break;
       case 'panel-update-provider': guard(panelUpdateProvider(el.dataset.name || '')); break;
@@ -9858,12 +9872,7 @@
   document.addEventListener('change', function (ev) {
     const el = ev.target;
     if (!el || !el.id) return;
-    if (el.id === 'conn-paused') {
-      state.panel.connPaused = !!el.checked;
-      if (!state.panel.connPaused) {
-        guardLoadConnections();
-      }
-    } else if (el.id === 'overview-tun-toggle') {
+    if (el.id === 'overview-tun-toggle') {
       overviewToggleTun().catch(function (err) { toast((err && err.message) || '切换 TUN 失败', 'error', 9000); });
     } else if (el.id === 'overview-tproxy-toggle') {
       overviewToggleTproxy().catch(function (err) { toast((err && err.message) || '切换 TProxy 失败', 'error', 9000); });

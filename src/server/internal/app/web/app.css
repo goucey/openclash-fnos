@@ -3118,6 +3118,7 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
 .rp-import-opts { margin-bottom: 8px; }
 .rp-import-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin: 4px 0 10px; }
 .rp-import-hint .btn { margin-left: auto; }
+.modal-foot .rp-import-back { margin-right: auto; }
 .rp-preview { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .rp-preview-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: .84rem; }
 .rp-preview-head strong { color: var(--ink); }
