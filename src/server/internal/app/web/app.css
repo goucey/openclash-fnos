@@ -1105,10 +1105,11 @@ body {
 .settings-extra .tun-card { margin-top: 0; }
 
 /* 设置页（Tab 模式） */
-.settings-wrap { max-width: none; display: flex; flex-direction: column; height: calc(100vh - 64px - 30px - 56px); min-height: 420px; }
+.settings-wrap { max-width: none; display: flex; flex-direction: column; height: calc(100vh - 64px - 30px - 30px); min-height: 420px; }
 .settings-panel { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 8px; margin-right: -8px; scrollbar-gutter: stable; }
 @media (max-width: 960px) {
-  .settings-wrap { height: calc(100vh - 52px - 18px - 40px); min-height: 360px; }
+  /* 移动端顶部包含品牌与图标导航（97px），设置面板高度需扣除全部纵向占位，避免底部保存栏被裁切 */
+  .settings-wrap { height: calc(100vh - 97px - 52px - 18px - 30px); height: calc(100dvh - 97px - 52px - 18px - 30px); min-height: 360px; }
 }
 .settings-tabs {
   flex: none;
