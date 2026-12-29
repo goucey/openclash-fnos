@@ -3204,6 +3204,11 @@ textarea.enh-textarea { min-height: 92px; font-family: var(--font-mono); font-si
 .tun-status-table .tun-st-desc code { font-family: var(--font-mono); font-size: .75rem; }
 @media (max-width: 600px) {
   .tun-status-table .tun-st-status { white-space: normal; }
+  /* 移动端 TUN / TProxy 状态摘要：徽标与自检按钮占首行，说明文字独占整行避免单字换行 */
+  .tun-summary { gap: 8px 10px; }
+  .tun-summary .badge { order: 1; }
+  .tun-summary .btn { order: 2; margin-left: auto; }
+  .tun-summary-text { order: 3; flex: 1 1 100%; }
 }
 
 #sysproxy-form { display: flex; flex-direction: column; gap: 14px; }
