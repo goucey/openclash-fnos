@@ -242,6 +242,7 @@
   const LOG_LEVEL_LABELS = { debug: '调试（debug）', info: '信息（info）', warning: '警告（warning）', error: '错误（error）', silent: '静默（silent）' };
   const DNS_MODE_LABELS = { '': '跟随配置文件', 'fake-ip': 'fake-ip', 'redir-host': 'redir-host' };
   const OVERVIEW_IP_REFRESH_MS = 5 * 60 * 1000;
+  const TRAFFIC_RANGES = [1, 5, 10];
 
   // ---------- 图标 ----------
 
@@ -1487,6 +1488,7 @@
     const subLine = running
       ? '<span class="dot" style="color:var(--ok)"></span>内核运行中' + (c.version ? ' · mihomo ' + esc(c.version) : '') + (c.started_at ? ' · <span style="white-space:nowrap">已运行 ' + esc(fmtDuration(c.started_at)) + '</span>' : '')
       : (c.core_exists ? '内核未运行' : '内核不可用');
+    const trafficRange = overviewTrafficRangeMin();
 
     const dnsMode = s.dns_mode ? DNS_MODE_LABELS[s.dns_mode] : '跟随配置';
     const dnsText = '127.0.0.1:' + s.dns_port + ' · ' + dnsMode;
@@ -1644,7 +1646,15 @@
         '<div class="live-chart">' +
           '<div class="live-chart-head">' +
             '<span class="live-chart-title">实时流量</span>' +
-            '<div class="live-legend"><span class="key"><span class="swatch down"></span>下载</span><span class="key"><span class="swatch up"></span>上传</span></div>' +
+            '<div class="live-chart-tools">' +
+              '<div class="btn-group live-range-group" role="group" aria-label="流量时间范围">' +
+                TRAFFIC_RANGES.map(function (m) {
+                  const on = trafficRange === m;
+                  return '<button type="button" class="' + (on ? 'on' : '') + '" data-action="overview-traffic-range" data-range="' + m + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="最近 ' + m + ' 分钟流量">' + m + '分</button>';
+                }).join('') +
+              '</div>' +
+              '<div class="live-legend"><span class="key"><span class="swatch down"></span>下载</span><span class="key"><span class="swatch up"></span>上传</span></div>' +
+            '</div>' +
           '</div>' +
           '<div class="traffic-plot">' +
             '<div class="traffic-axis" aria-hidden="true">' +
@@ -2248,6 +2258,14 @@
     else loadOverviewAccess(false);
   }
 
+  function overviewTrafficRangeMin() {
+    return TRAFFIC_RANGES.indexOf(state.overviewTrafficRange) >= 0 ? state.overviewTrafficRange : 1;
+  }
+
+  function overviewTrafficWindowN() {
+    return overviewTrafficRangeMin() * 60;
+  }
+
   function updateOverviewLiveDOM() {
     if (route.page !== 'overview') return;
     const live = state.overviewLive || {};
@@ -2269,13 +2287,13 @@
       const p = function (n) { return String(n).padStart(2, '0'); };
       return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
     };
-    const axisSamples = running ? (live.samples || []) : [];
+    const maxN = overviewTrafficWindowN();
+    const axisSamples = running ? (live.samples || []).slice(-maxN) : [];
     if (!running || !axisSamples.length) {
       setText('overview-time-start', '—');
       setText('overview-time-mid', '—');
       setText('overview-time-end', '—');
     } else {
-      const maxN = live.maxSamples || 60;
       const lastT = axisSamples[axisSamples.length - 1].t || Date.now();
       let intervalMs = 1000;
       if (axisSamples.length > 1) {
@@ -2292,8 +2310,7 @@
     const downEl = $('#overview-spark-down');
     const upEl = $('#overview-spark-up');
     if (downEl && upEl) {
-      const samples = running ? (live.samples || []) : [];
-      const maxN = live.maxSamples || 60;
+      const samples = running ? (live.samples || []).slice(-maxN) : [];
       let peak = 0;
       samples.forEach(function (s) { if (s.down > peak) peak = s.down; if (s.up > peak) peak = s.up; });
       const scaleMax = trafficNiceMax(peak);
@@ -2338,13 +2355,13 @@
     const live = state.overviewLive || {};
     const st = state.status;
     const running = !!(st && st.core.running);
-    const samples = running ? (live.samples || []) : [];
+    const maxN = overviewTrafficWindowN();
+    const samples = running ? (live.samples || []).slice(-maxN) : [];
     const canvas = $('#overview-traffic-canvas');
     if (!canvas || !samples.length || live.hoverRatio == null) {
       hideOverviewTrafficHover();
       return;
     }
-    const maxN = live.maxSamples || 60;
     const offset = maxN - samples.length;
     const idx = Math.max(0, Math.min(samples.length - 1, Math.round(live.hoverRatio * (maxN - 1) - offset)));
     const s = samples[idx];
@@ -9800,6 +9817,19 @@
         state.sysproxyDetailOpen = !state.sysproxyDetailOpen;
         renderSysProxyStatusBox();
         break;
+      case 'overview-traffic-range': {
+        const rangeVal = Number(el.dataset.range);
+        if (TRAFFIC_RANGES.indexOf(rangeVal) < 0) break;
+        state.overviewTrafficRange = rangeVal;
+        try { localStorage.setItem('openclash.overview.trafficRange', String(rangeVal)); } catch (e) { /* 忽略存储失败 */ }
+        $$('.live-range-group [data-action="overview-traffic-range"]').forEach(function (b) {
+          const on = Number(b.dataset.range) === rangeVal;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        updateOverviewLiveDOM();
+        break;
+      }
       case 'overview-set-mode': guard(overviewSetMode(el.dataset.mode === 'global' ? 'global' : el.dataset.mode === 'direct' ? 'direct' : 'rule')); break;
       case 'overview-toggle-tun': guard(overviewToggleTun()); break;
       case 'overview-toggle-sysproxy': guard(overviewToggleSysProxy()); break;
@@ -9995,7 +10025,12 @@
     live: { wsTraffic: null, wsMemory: null, trafficRetry: null, memRetry: null, up: 0, down: 0, mem: 0, samples: [], maxSamples: 60 }
   };
   state.overviewEgress = { loading: false, error: '', chain: null, map: null, rules: null, rulesKey: '', key: '', pickGroup: '', activeGroup: '', sort: 'default', latency: {} };
-  state.overviewLive = { wsTraffic: null, wsMemory: null, trafficRetry: null, memRetry: null, up: 0, down: 0, mem: 0, samples: [], maxSamples: 60 };
+  state.overviewLive = { wsTraffic: null, wsMemory: null, trafficRetry: null, memRetry: null, up: 0, down: 0, mem: 0, samples: [], maxSamples: 600 };
+  state.overviewTrafficRange = 1;
+  try {
+    const savedTrafficRange = Number(localStorage.getItem('openclash.overview.trafficRange'));
+    if (TRAFFIC_RANGES.indexOf(savedTrafficRange) >= 0) state.overviewTrafficRange = savedTrafficRange;
+  } catch (e) { state.overviewTrafficRange = 1; }
   state.overviewAccess = {
     mode: storedAccessChoice('oc_access_mode', ['router', 'browser'], 'router'),
     view: storedAccessChoice('oc_access_view', ['access', 'unlock'], 'access'),

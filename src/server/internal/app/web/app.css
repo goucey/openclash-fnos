@@ -1801,6 +1801,13 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, .55); }
 .live-strip .live-chart .spark { height: 112px; }
 .spark .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; opacity: .7; }
 .live-legend { margin-left: auto; }
+.live-chart-tools { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.live-chart-tools .live-legend { margin-left: 0; }
+.live-range-group button { min-height: 26px; padding: 3px 9px; font-size: .72rem; }
+@media (max-width: 600px) {
+  .live-chart-tools { gap: 8px; }
+  .live-range-group button { min-height: 24px; padding: 3px 7px; font-size: .7rem; }
+}
 
 .live-metrics.overview-metrics {
   display: grid;
