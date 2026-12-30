@@ -11,11 +11,12 @@
 #   BUILD_ROOT        指定临时 staging 目录的父目录（默认 /tmp）
 #
 # 产出：
-#   dist/openclash_<version>_<arch>.fpk（未签名，本地调试用）
+#   dist/openclash_<version>_<arch>.fpk（使用 fnpack 已导入的开发者证书签名）
 #
 # 依赖：
 #   - Go 1.23+（纯 Go 静态编译，无需 CGO）
 #   - fnpack（https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64）
+#   - fnOS 开发者证书（首次构建前执行：fnpack cert import -key ./developer.key -crt ./developer.crt）
 #   - curl 或 wget、gzip（首次构建时下载 mihomo 内核到 vendor/cores 缓存）
 
 set -euo pipefail
@@ -213,10 +214,16 @@ fi
 
 # ---------- 打包 ----------
 
-echo "调用 fnpack 打包 ..."
+echo "检查开发者证书 ..."
+if ! "$FNPACK_BIN" cert status >/dev/null 2>&1; then
+  echo "错误：未导入 fnOS 开发者证书，请先执行：fnpack cert import -key ./developer.key -crt ./developer.crt" >&2
+  exit 1
+fi
+
+echo "调用 fnpack 证书签名打包 ..."
 (
   cd "$STAGE"
-  "$FNPACK_BIN" build --nosign >/dev/null
+  "$FNPACK_BIN" build >/dev/null
 )
 FPK_SRC="$STAGE/$APPNAME.fpk"
 if [ ! -f "$FPK_SRC" ]; then
